@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Task Manager</title>
+
+    <style>
+        body {
+            background: #0f172a;
+            color: white;
+            font-family: Arial;
+            margin: 0;
+        }
+
+        header {
+            padding: 20px;
+            text-align: center;
+            font-size: 26px;
+            font-weight: bold;
+        }
+
+        main {
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .card {
+            background: #1e293b;
+            padding: 25px;
+            border-radius: 12px;
+            width: 420px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        input, select {
+            padding: 10px;
+            border-radius: 6px;
+            border: none;
+        }
+
+        input[type="text"] {
+            flex: 1;
+        }
+
+        button {
+            padding: 10px 14px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .add-btn {
+            background: #14b8a6;
+            color: white;
+        }
+
+        .add-btn:hover {
+            background: #0d9488;
+        }
+
+        .filters {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+
+        .filters button {
+            background: #334155;
+            color: white;
+            flex: 1;
+            margin: 2px;
+        }
+
+        .active-filter {
+            background: #14b8a6 !important;
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        li {
+            background: #334155;
+            margin-bottom: 10px;
+            padding: 12px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .task-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .task-text {
+            flex: 1;
+            margin-left: 10px;
+        }
+
+        .task-actions button {
+            background: #475569;
+            color: white;
+            margin-left: 5px;
+        }
+
+        .task-actions button:hover {
+            background: #64748b;
+        }
+
+        .completed {
+            text-decoration: line-through;
+            opacity: 0.5;
+        }
+
+        small {
+            font-size: 12px;
+            color: #cbd5f5;
+            margin-top: 5px;
+        }
+
+        .empty {
+            text-align: center;
+            color: #94a3b8;
+            padding: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>Task Manager</header>
+
+<main>
+    <div class="card">
+
+        <div class="input-group">
+            <input type="text" id="taskText" placeholder="Enter task">
+            <input type="date" id="taskDate">
+            <select id="taskPriority">
+                <option>Low</option>
+                <option>Medium</option>
+                <option>High</option>
+            </select>
+            <button class="add-btn" onclick="addTask()">Add</button>
+        </div>
+
+        <div class="filters">
+            <button onclick="setFilter('all')" id="filterAll">All</button>
+            <button onclick="setFilter('active')" id="filterActive">Active</button>
+            <button onclick="setFilter('completed')" id="filterCompleted">Completed</button>
+        </div>
+
+        <ul id="taskList"></ul>
+
+        <div id="emptyState" class="empty">No tasks yet. Add one above 👆</div>
+
+        <p id="taskCount">0 tasks left</p>
+
+    </div>
+</main>
+
+<script>
+
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+let currentFilter = "all";
+
+function saveTasks() {
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+function setFilter(filter) {
+    currentFilter = filter;
+    renderTasks();
+    updateFilterUI();
+}
+
+function updateFilterUI() {
+    ["filterAll", "filterActive", "filterCompleted"].forEach(id => {
+        document.getElementById(id).classList.remove("active-filter");
+    });
+
+    if (currentFilter === "all") document.getElementById("filterAll").classList.add("active-filter");
+    if (currentFilter === "active") document.getElementById("filterActive").classList.add("active-filter");
+    if (currentFilter === "completed") document.getElementById("filterCompleted").classList.add("active-filter");
+}
+
+function addTask() {
+    const text = document.getElementById("taskText").value;
+    const date = document.getElementById("taskDate").value;
+    const priority = document.getElementById("taskPriority").value;
+
+    if (text === "") return;
+
+    tasks.push({ text, date, priority, completed: false });
+
+    saveTasks();
+
+    document.getElementById("taskText").value = "";
+    document.getElementById("taskDate").value = "";
+
+    renderTasks();
+}
+
+function renderTasks() {
+    const list = document.getElementById("taskList");
+    const empty = document.getElementById("emptyState");
+
+    list.innerHTML = "";
+
+    let filtered = tasks;
+
+    if (currentFilter === "active") filtered = tasks.filter(t => !t.completed);
+    if (currentFilter === "completed") filtered = tasks.filter(t => t.completed);
+
+    if (filtered.length === 0) {
+        empty.style.display = "block";
+    } else {
+        empty.style.display = "none";
+    }
+
+    filtered.forEach(task => {
+        const index = tasks.indexOf(task);
+
+        const li = document.createElement("li");
+
+        li.innerHTML = `
+            <div class="task-top">
+                <input type="checkbox" ${task.completed ? "checked" : ""} onclick="toggleTask(${index})">
+                <span class="task-text ${task.completed ? "completed" : ""}" ondblclick="editTask(${index})">${task.text}</span>
+                <div class="task-actions">
+                    <button onclick="deleteTask(${index})">🗑</button>
+                </div>
+            </div>
+            <small>${task.date || "No date"} | ${task.priority}</small>
+        `;
+
+        list.appendChild(li);
+    });
+
+    updateCount();
+}
+
+function deleteTask(index) {
+    tasks.splice(index, 1);
+    saveTasks();
+    renderTasks();
+}
+
+function toggleTask(index) {
+    tasks[index].completed = !tasks[index].completed;
+    saveTasks();
+    renderTasks();
+}
+
+function editTask(index) {
+    const newText = prompt("Edit task:", tasks[index].text);
+    if (newText !== null && newText !== "") {
+        tasks[index].text = newText;
+        saveTasks();
+        renderTasks();
+    }
+}
+
+function updateCount() {
+    const count = tasks.filter(t => !t.completed).length;
+    document.getElementById("taskCount").innerText = count + " tasks left";
+}
+
+updateFilterUI();
+renderTasks();
+
+</script>
+
+</body>
+</html>
