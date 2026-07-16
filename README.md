@@ -3,7 +3,7 @@
 A modern task manager app designed to help students organize tasks, assignments, and deadlines efficiently.
 
 ---
-
+![App Screenshot](screenshot.png)
 ## 🚀 Live Demo
 (Coming soon — will be added after hosting)
 
